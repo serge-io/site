@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Wireguard Formatter</title>
+  <style>
+    :root {
+      --bg: #0f0f0f;
+      --panel: #181818;
+      --panel-hover: #202020;
+      --accent: #7f5cff;
+      --accent-light: #a891ff;
+      --text: #e6e6e6;
+      --text-dim: #9a9a9a;
+      --border: #333;
+      --success: #355f36;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 40px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 800px;
+      background: var(--panel);
+      padding: 30px 40px;
+      border-radius: 12px;
+      box-shadow: 0 0 40px rgba(0,0,0,0.5);
+      border: 1px solid var(--border);
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from {opacity: 0; transform: translateY(10px);}
+      to {opacity: 1; transform: translateY(0);}
+    }
+
+    h2, h3 {
+      margin-top: 0;
+      font-weight: 600;
+      color: var(--accent-light);
+    }
+
+    textarea {
+      width: 100%;
+      height: 200px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      color: var(--text);
+      font-family: monospace;
+      font-size: 14px;
+      resize: vertical;
+      outline: none;
+      transition: 0.2s;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(127,92,255,0.3);
+    }
+
+    #output {
+      margin-top: 15px;
+      padding: 15px;
+      background: var(--bg);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      font-family: monospace;
+      user-select: none;
+      transition: 0.15s;
+      word-break: break-all;
+    }
+
+    #output:hover {
+      background: var(--panel-hover);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <h2>Wireguard Formatter</h2>
+
+    <p style="color: var(--text-dim)">Pase data:</p>
+    <textarea id="input"></textarea>
+
+    <h3>Click to copy:</h3>
+    <div id="output"></div>
+
+  </div>
+
+  <script type="module">
+    function parseInput(text) {
+      const lines = text
+        .split("\n")
+        .map(l => l.trim())
+        .filter(l => l.length > 0);
+
+      return lines.map(line => {
+        const parts = line.split("=");
+        return parts[1]?.trim() ?? "";
+      });
+    }
+
+    function buildOutput(values) {
+      if (values.some(v => v === "")) return "";
+      return `interface Wireguard0 wireguard asc ${values.join(" ")}`;
+    }
+
+    const input = document.getElementById("input");
+    const output = document.getElementById("output");
+
+    let timer = null;
+
+    input.addEventListener("input", () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const values = parseInput(input.value);
+        const text = buildOutput(values);
+        output.textContent = text || "";
+      }, 200);
+    });
+
+    output.onclick = () => {
+      const text = output.textContent;
+      if (!text) return;
+
+      navigator.clipboard.writeText(text)
+        .then(() => {
+          output.style.background = "var(--success)";
+          setTimeout(() => output.style.background = "var(--bg)", 300);
+        });
+    };
+  </script>
+</body>
+</html>
